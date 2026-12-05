@@ -3,7 +3,7 @@
   Makes Beeper Desktop look and feel like Apple Messages on macOS 27 Golden Gate.
 
   Author:   @leninebike (https://github.com/leninebike)
-  Tested:   Beeper Desktop v4.3.176, macOS 27 Golden Gate, light and dark mode
+  Tested:   Beeper Desktop v4.3.176 – v4.3.352+, macOS 27 Golden Gate, light and dark mode
   Licence:  Apache-2.0 (as the beeper/themes repository)
 
   Requires: message style "Bubbles" (Settings → Appearance); the theme targets .bubble-mode.
@@ -27,6 +27,7 @@
     11. Info pane — square corners, composer width while it is open
     12. New message view — search row starts below the floating buttons
     13. Popup menus — macOS-style panel, rows, highlight and separators
+    14. Settings window — sidebar without title or hairlines, even margins
 
   Notes on Beeper's DOM that shaped this file
     • Beeper's module CSS loads after custom CSS, so some rules need !important.
@@ -57,6 +58,14 @@ body {
   --gg-bubble-in-text: #000;
   --gg-bg: 255, 255, 255;               /* conversation background, as "R, G, B" */
   --gg-sidebar: #f2f2f4;
+  --gg-group-bg: #ffffff;               /* grouped boxes in the info pane */
+  --gg-info-bar-bg: rgba(242, 242, 244, 0.72);  /* info pane top bar and footer (sidebar grey, translucent) */
+  --gg-red: #ff3b30;
+  --gg-selected-inactive: #dcdcde;      /* selected row when the window is in the background */
+  --gg-tip-bg: #ffffff;                 /* tooltip fill (as Beeper's) */
+  --gg-tip-text: #202124;
+  --gg-tip-inbox: "Inbox";               /* tooltip labels (translatable) */
+  --gg-tip-filter: "Filter chats";
   /* Text colours are SOLID on purpose: Chromium applies a colour's alpha to
      colour emoji too, so translucent text greys emoji out. These are the
      translucent system labels pre-blended onto the theme's backgrounds. */
@@ -86,10 +95,12 @@ body {
   --gg-tb-border: rgba(0, 0, 0, 0.08);
   --gg-tb-highlight: rgba(255, 255, 255, 0.9);
   --gg-tb-icon: rgba(0, 0, 0, 0.72);
+  --gg-tb-icon-inactive: rgba(0, 0, 0, 0.3);   /* icons when the window is in the background */
 
   /* Composer: grey field, light round buttons (as in iMessage) */
   --gg-field-bg: rgba(244, 244, 246, 0.64);   /* frosted: light grey alone, pale tint over bubbles */
   --gg-field-border: rgba(0, 0, 0, 0.08);
+  --gg-field-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.5);  /* glass rim on top of the message field */
   --gg-field-blur: blur(8px) saturate(140%) brightness(1.04);
   --gg-cbtn-bg: rgba(255, 255, 255, 0.9);
   --gg-cbtn-bg-hover: rgba(242, 242, 244, 0.95);
@@ -158,8 +169,17 @@ body {
   background-color: rgb(var(--gg-bg)) !important;
 }
 
+/* No line between sidebar and conversation: in Golden Gate the change of
+   background alone separates them. The handle stays (invisible) for resizing. */
 .resize-handle {
-  border-left: 0.5px solid var(--gg-separator);
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.resize-handle::before,
+.resize-handle::after {
+  display: none !important;
 }
 
 
@@ -329,6 +349,23 @@ button.CurrentAccount-module__currentAccount {
   color: #dbeaff !important;            /* white 85% on blue, solid (emoji stay vivid) */
 }
 
+/* Window in the background: the selection turns grey with normal text, as
+   in Messages and every macOS list (Beeper marks this on body). */
+body.window-unfocused [class*="ThreadListItem-module__wrapper"][class*="ThreadListItem-module__isSelected"] {
+  background-color: var(--gg-selected-inactive) !important;
+}
+
+body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="ThreadListItem-module__content"],
+body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="ThreadListItem-module__content"] *,
+body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="ThreadListItem-module__title"] {
+  color: var(--gg-label-1) !important;
+}
+
+body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="ThreadListItem-module__preview"],
+body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="ThreadListItem-module__time"] {
+  color: var(--gg-list-sub) !important;
+}
+
 
 /* ═══════════════════════════ 4. SIDEBAR TOOLBAR ══════════════════════════ */
 
@@ -466,6 +503,20 @@ button.CurrentAccount-module__currentAccount {
   color: var(--gg-tb-icon) !important;
 }
 
+/* Window in the background: toolbar icons fade to a light grey, as in native
+   Golden Gate apps (the inbox icon is drawn with --gg-tb-icon) */
+body.window-unfocused {
+  --gg-tb-icon: var(--gg-tb-icon-inactive);
+}
+
+/* Beeper draws the filter, search and compose icons as SF Symbol masks
+   (span.PlatformIcon-module__sfSymbolIcon) filled with background-color,
+   so the inactive colour is applied to that fill */
+body.window-unfocused .left-pane-header .tab-bar-btn button [class*="PlatformIcon-module__sfSymbolIcon"] {
+  background-color: var(--gg-tb-icon-inactive) !important;
+  color: var(--gg-tb-icon-inactive) !important;
+}
+
 
 /* ═══════════════════════════ 5. ACCOUNT SWITCHER ═════════════════════════ */
 
@@ -574,9 +625,22 @@ button.CurrentAccount-module__currentAccount {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 13.5h4.6l1.6 2.5h4.6l1.6-2.5h4.6'/%3E%3Cpath d='M3.5 13.5 6 6.2A1.8 1.8 0 0 1 7.7 5h8.6A1.8 1.8 0 0 1 18 6.2l2.5 7.3v4.7a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
+/* new wrapper (Dec 2026 update): as tall as the buttons, so the filter lines
+   up with the inbox segment */
+.left-pane-header .chat-list-header-trailing,
+.left-pane-header .chat-list-header-trailing > .tab-bar-btn:nth-child(1 of .tab-bar-btn) {
+  height: var(--gg-btn) !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
 /* The filter now closes the capsule: rounded on the right, no left border */
 .tab-bar-btn:nth-child(1 of .tab-bar-btn) button {
   width: 44px !important;
+  /* Beeper (Dec 2026 update) gives it its own class (.chat-list-header-btn, 28px tall)
+     and wraps it in .chat-list-header-trailing: keep the toolbar height */
+  height: var(--gg-btn) !important;
+  min-height: var(--gg-btn) !important;
   padding-left: 0 !important;
   padding-right: 4px !important;
   border-left-width: 0 !important;
@@ -585,7 +649,67 @@ button.CurrentAccount-module__currentAccount {
 }
 
 
+/* Tooltips for the inbox and filter buttons, which have none in Beeper
+   (search and new message do). Drawn in CSS with the measurements of Beeper's
+   own tooltips, appearing after a short pause like native help tags.
+   The labels are tokens (--gg-tip-*) so they can be translated. */
+/* the tab bar is a scroll container (overflow: auto), which clipped the
+   tooltips below it; it never needs to scroll with these few buttons */
+.left-pane-header .tab-bar {
+  overflow: visible !important;
+}
+
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) {
+  position: relative;
+}
+
+.left-pane-header button.CurrentAccount-module__currentAccount > [class*="CurrentAccount-module__sidebarHeader"]::before,
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn)::after {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 1000;
+  /* values measured from Beeper's BrandTooltip */
+  padding: 8px 11px;
+  border-radius: 17px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--gg-tip-text);
+  background-color: var(--gg-tip-bg);
+  border: none;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.left-pane-header button.CurrentAccount-module__currentAccount > [class*="CurrentAccount-module__sidebarHeader"]::before {
+  content: var(--gg-tip-inbox);
+}
+
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn)::after {
+  content: var(--gg-tip-filter);
+}
+
+/* show after a short pause; hide at once */
+.left-pane-header button.CurrentAccount-module__currentAccount:hover > [class*="CurrentAccount-module__sidebarHeader"]::before,
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn):hover::after {
+  opacity: 1;
+  transition-delay: 0.6s;
+}
+
 /* ═════════════════════════ 6. CONVERSATION HEADER ════════════════════════ */
+
+/* Hovering the name pill makes Beeper pop up the participants with their
+   phone numbers. Messages shows nothing on hover, and the numbers are private,
+   so the popup is hidden (it is only mounted on hover). */
+.thread-header-left .participants-list {
+  display: none !important;
+}
+/* Since a Nov 2026 Beeper update this card is drawn in a separate native window, out of
+   reach of custom CSS; the rule above only covers older versions. */
 
 /* No gradient: messages scroll under the avatar and name pill */
 .right-pane-header,
@@ -721,6 +845,15 @@ body:has(.left-pane-header .tab-bar .tab-bar-btn:nth-child(2 of .tab-bar-btn):ho
 body:has(.left-pane-header .tab-bar .tab-bar-btn:nth-last-child(1 of .tab-bar-btn):hover) .right-pane-header.right-pane-header-thread::before {
   opacity: 1;
   pointer-events: auto;
+}
+
+/* Window in the background: the band is shown, as in Messages. Visual only:
+   it doesn't catch the pointer, so the first click still reaches the messages.
+   It appears at once (no fade), like the native inactive state; on refocus
+   it fades out with the hover transition. */
+body.window-unfocused .right-pane-header.right-pane-header-thread::before {
+  opacity: 1;
+  transition: none;
 }
 
 /* Conversation info toggle: round glass button on the right */
@@ -892,6 +1025,159 @@ div:has(> .message-container:not(.is-sender)):has(+ div > .message-container:not
   margin-right: 4px;
 }
 
+/* Links in message text: no underline, system blue in received bubbles. In
+   sent bubbles blue would vanish on blue, so they stay white and keep their
+   underline (as Messages does) to remain recognisable as links. */
+.bubble-mode .message-container:not(.is-sender) .message-text a,
+.bubble-mode .message-container:not(.is-sender) .message-text a * {
+  color: var(--gg-link) !important;
+  text-decoration: none !important;
+}
+
+.bubble-mode .message-container.is-sender .message-text a {
+  color: #fff !important;
+}
+
+body {
+  --gg-link: #0a7cff;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    --gg-link: #3d9bff;
+  }
+}
+
+/* Link previews, as in Messages: the card takes the received-bubble grey,
+   image full width at the top, compact 11px semibold title (max 2 lines),
+   small grey domain without the link icon, no description, tight padding. */
+[class*="LinkPreview-module__container"] {
+  background-color: var(--gg-bubble-in) !important;
+  border: none !important;
+  border-radius: var(--gg-radius-bubble) !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+
+/* Side-by-side cards (thumbnail left, text right — the title lacks
+   __titleWide): Beeper adds no space of its own here, so they get their own
+   balance — more room above and below, less at the sides. */
+[class*="LinkPreview-module__container"]:not(:has([class*="LinkPreview-module__titleWide"])) {
+  --gg-link-pad: 9px;
+}
+
+[class*="LinkPreview-module__container"]:not(:has([class*="LinkPreview-module__titleWide"])) [class*="LinkPreview-module__content"] {
+  padding: 9px 0 9px !important;
+}
+
+/* a little more room on the right, so text doesn't crowd the card's edge */
+[class*="LinkPreview-module__container"]:not(:has([class*="LinkPreview-module__titleWide"])) :is([class*="LinkPreview-module__title"], [class*="LinkPreview-module__metadata"]) {
+  padding-right: 16px !important;
+}
+
+[class*="LinkPreview-module__container"] img {
+  display: block;
+  width: 100% !important;
+  border-radius: 0 !important;
+}
+
+/* --gg-link-pad: horizontal margin of the text (as in Messages, ~8–10px) */
+[class*="LinkPreview-module__container"] {
+  --gg-link-pad: 13px;
+}
+
+[class*="LinkPreview-module__content"] {
+  /* Beeper adds ~7px above the title and ~9px below the domain on its own;
+     these values bring the visible gaps to Messages' (~6px top, ~11px bottom) */
+  padding: 0 0 2px !important;
+  margin: 0 !important;
+  gap: 1px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  /* in the side-by-side layout (thumbnail left) the text column must be able
+     to shrink, or long titles run past the card's right edge */
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+[class*="LinkPreview-module__title"] {
+  padding: 0 var(--gg-link-pad) !important;
+  margin: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 14px !important;
+  color: var(--gg-bubble-in-text) !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden !important;
+}
+
+[class*="LinkPreview-module__summary"] {
+  display: none !important;
+}
+
+[class*="LinkPreview-module__metadata"] {
+  padding: 0 var(--gg-link-pad) !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+[class*="LinkPreview-module__host"] {
+  gap: 0 !important;
+  font-size: 11px !important;
+  line-height: 13px !important;
+  color: var(--gg-label-2) !important;
+}
+
+[class*="LinkPreview-module__host"] svg {
+  display: none !important;
+}
+
+/* File attachments ("14 outubro - conceito.pdf · PDF · 12.9 MB"): same type
+   as the link cards — 11px semibold name (max 2 lines), 11px grey metadata,
+   card-like padding and the received-bubble grey. */
+[class*="AttachmentFileRow-module__row"] {
+  padding: 8px 13px !important;
+  gap: 8px !important;
+  border-radius: var(--gg-radius-bubble) !important;
+  background-color: var(--gg-bubble-in) !important;
+  border: none !important;
+}
+
+[class*="AttachmentFileRow-module__text"] {
+  gap: 1px !important;
+  min-width: 0 !important;
+}
+
+[class*="AttachmentFileRow-module__fileName"] {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 14px !important;
+  color: var(--gg-bubble-in-text) !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden !important;
+}
+
+[class*="AttachmentFileRow-module__meta"],
+[class*="AttachmentFileRow-module__meta"] * {
+  font-size: 11px !important;
+  line-height: 13px !important;
+  color: var(--gg-label-2) !important;
+}
+
 /* Sender names in groups: aligned left with the bubble text */
 div[class*="MessageSender-module__senderName"],
 div[class*="LinkedMessage-module__linkedMessageSenderName"] {
@@ -916,13 +1202,60 @@ div[class*="LinkedMessage-module__linkedMessageSenderName"] {
   color: var(--gg-label-2);
 }
 
-/* Tapbacks: small bubbles with a background-coloured ring */
-.message-reactions.bubble > .message-reaction-container {
-  background-color: var(--gg-bubble-in);
-  border: 2px solid rgb(var(--gg-bg));
-  border-radius: 999px;
-  transform: scale(0);
-  animation: gg-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+/* Quoting one of your own messages: Beeper outlines it in blue, so the
+   text follows in blue as well (--gg-link: lighter blue in dark mode). */
+.linked-message.is-sender .linked-message-content,
+.linked-message.is-sender .linked-message-content .linked-message-inline-text {
+  color: var(--gg-link) !important;
+}
+
+/* Tapbacks, as in Messages: round badges with a background-coloured ring,
+   in the colour of the reactor's bubbles — your own reactions are sent-bubble
+   blue, other people's the received grey. Badges with a count widen
+   into a capsule. */
+.message-reactions .message-reaction-container {
+  box-sizing: border-box !important;
+  min-width: var(--gg-tapback) !important;
+  height: var(--gg-tapback) !important;
+  padding: 0 3px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: var(--gg-bubble-in) !important;
+  border: 2px solid rgb(var(--gg-bg)) !important;
+  border-radius: 999px !important;
+}
+
+.message-reactions .message-reaction-container[class*="MessageReactions-module__isOwnReaction"] {
+  /* solid blue from the sent-bubble gradient (a fixed gradient came out pale
+     on these small badges); never dimmed */
+  background: color-mix(in srgb, var(--gg-sent-top) 30%, var(--gg-sent-bottom)) !important;
+  color: #fff !important;
+}
+
+.message-reactions .message-reaction-container,
+.message-reactions .message-reaction-container * {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* Beeper marks your own reactions with a pale blue layer (::before,
+   rgb(203,217,255)) drawn over the badge — that was the washed-out look */
+.message-reactions .message-reaction-container::before,
+.message-reactions .message-reaction-container::after {
+  content: none !important;
+  display: none !important;
+}
+
+.message-reactions .message-reaction-container .message-reaction {
+  background: none !important;
+  padding: 0 !important;
+  font-size: 11px !important;           /* ~20% smaller than 14px; the circle keeps its size */
+  line-height: 1 !important;
+}
+
+body {
+  --gg-tapback: 28px;
 }
 
 .unread-divider {
@@ -957,7 +1290,7 @@ div[class*="LinkedMessage-module__linkedMessageSenderName"] {
   -webkit-backdrop-filter: var(--gg-field-blur) !important;
   backdrop-filter: var(--gg-field-blur) !important;
   border: 0.5px solid var(--gg-field-border) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  box-shadow: var(--gg-field-highlight) !important;
 }
 
 /* "+" and send: light round buttons, same height as the field, pinned to the
@@ -1004,11 +1337,26 @@ div[class*="LinkedMessage-module__linkedMessageSenderName"] {
   border-color: transparent !important;
 }
 
-[class*="ComposerHiddenActions-module__toggle"] svg {
-  width: 18px;
-  height: 18px;
-  color: var(--gg-cbtn-icon) !important;
-  fill: currentColor;
+/* The "+" icon is redrawn by the theme, like the send arrow: Beeper changed
+   its own icon in an update (white on the light button, oversized in dark
+   mode), so the native one is hidden and an SF-style "plus" (as in Messages)
+   is drawn in the button's icon colour, whatever Beeper puts inside. */
+/* opacity, not visibility: the hidden child may be what takes the click */
+[class*="ComposerHiddenActions-module__toggle"] > * {
+  opacity: 0 !important;
+}
+
+[class*="ComposerHiddenActions-module__toggle"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 15px;
+  height: 15px;
+  pointer-events: none;
+  background-color: var(--gg-cbtn-icon);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M8 1.5v13M1.5 8h13'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M8 1.5v13M1.5 8h13'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* Send: the native arrow is white and vanishes on a light button, so it is
@@ -1046,41 +1394,113 @@ div[class*="LinkedMessage-module__linkedMessageSenderName"] {
 /* ═══════════════════════ 9. INFO PANE, TOASTS, MOTION ════════════════════ */
 
 .thread-info {
-  padding-top: 60px;
+  padding-top: 0 !important;            /* the button row is aligned with the toolbar instead (below) */
   background-color: var(--gg-sidebar);
   box-shadow: none;
   border-left: 0.5px solid var(--gg-separator);
 }
 
 .thread-info .thread-single {
-  padding-top: 70px !important;
+  padding-top: 0 !important;
 }
 
-/* Toasts ("Nenhum filtro aplicado"…): macOS has no in-app toasts; the
-   closest system idiom is a compact HUD-style capsule with secondary text.
-   Near-opaque fill (blur doesn't reach text in the list behind), 13px
-   regular text, menu-like shadow, and a small round grey close button
-   (like xmark.circle.fill) instead of a bare ×. */
+/* Toasts ("Nenhum filtro aplicado", "Beeper foi atualizado"…): shown as a
+   status panel docked to the bottom of the sidebar, like the one in Music and
+   Mail ("A atualizar grafismos…"). It spans the sidebar width (anchored to
+   the sidebar, so it follows when the sidebar is resized), sits flush with
+   the bottom edge (the window's own rounded corner clips it), has a hairline
+   on top instead of a shadow, and small grey centred text.
+   DOM: body > div > .toasts-list.position-bottom-left (absolute, 0/0)
+        > [class*="Toasts-module__container"] (one per toast). */
+.left:has(> .threads-list-container) {
+  anchor-name: --gg-left;
+}
+
+/* "fixed", not Beeper's "absolute": the toast layer comes before the app in
+   the DOM, and an absolute element can only anchor to elements laid out
+   before it, so the anchor was ignored. A fixed element can anchor to any
+   element on the page. */
+.toasts-list.position-bottom-left {
+  position: fixed !important;
+  position-anchor: --gg-left;
+  left: anchor(left, 0px) !important;
+  bottom: 0 !important;
+  width: anchor-size(width, 281px) !important;
+  /* Beeper gives toasts a minimum width (~300px); without this the panel
+     overflows a narrow sidebar */
+  min-width: 0 !important;
+  max-width: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 0 !important;
+}
+
 [class*="Toasts-module__container"] {
-  min-height: 32px !important;
-  padding: 6px 8px 6px 14px !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 9px 10px 9px 14px !important;
   gap: 8px !important;
-  border-radius: 999px !important;
-  background-color: var(--gg-menu-bg) !important;
+  justify-content: center !important;
+  border-radius: 0 !important;
+  border: none !important;
+  border-top: 0.5px solid var(--gg-separator) !important;
+  /* nearly opaque: blur doesn't reach the list text behind */
+  background-color: color-mix(in srgb, var(--gg-sidebar) 97%, transparent) !important;
   -webkit-backdrop-filter: blur(30px) saturate(180%);
   backdrop-filter: blur(30px) saturate(180%);
-  border: 0.5px solid var(--gg-menu-border) !important;
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.05),
-    0 8px 24px rgba(0, 0, 0, 0.14) !important;
-  color: var(--gg-label-1) !important;
-  font-size: 13px !important;
+  box-shadow: none !important;
+  color: var(--gg-label-1) !important;  /* primary label colour, as Mail's status text */
+  font-size: 12px !important;
   font-weight: 400 !important;
-  line-height: 18px !important;
+  line-height: 15px !important;
+  /* rises from the bottom edge of the sidebar */
+  animation: gg-toast-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* the text block takes the free width and centres its text */
+[class*="Toasts-module__container"] > :not(button):not(svg):not([class*="Icon"]) {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  text-align: center !important;
+}
+
+/* Entry only: Beeper removes a toast from the DOM at once, so CSS cannot
+   animate its exit. "backwards" leaves no transform behind afterwards. */
+@keyframes gg-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="Toasts-module__container"] {
+    animation: none;
+  }
 }
 
 [class*="Toasts-module__container"] * {
   font-size: inherit !important;
+}
+
+/* close button: hidden until the pointer is over the panel, as in Mail.
+   "visibility" keeps its space, so the text doesn't shift. */
+[class*="Toasts-module__container"] button:is(:empty, :has(> svg:only-child), :has(> [class*="PlatformIcon"]:only-child)) {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+}
+
+[class*="Toasts-module__container"]:is(:hover, :focus-within) button:is(:empty, :has(> svg:only-child), :has(> [class*="PlatformIcon"]:only-child)) {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.15s ease, visibility 0s;
 }
 
 /* close button (icon only): small round grey button, like xmark.circle.fill */
@@ -1113,6 +1533,9 @@ div[class*="LinkedMessage-module__linkedMessageSenderName"] {
 [class*="Toasts-module__container"] button:not(:empty):not(:has(> svg:only-child)):not(:has(> [class*="PlatformIcon"]:only-child)) {
   height: 22px !important;
   padding: 0 10px !important;
+  white-space: nowrap !important;
+  font-size: 12px !important;
+  line-height: 22px !important;
   border-radius: 999px !important;
   background-color: var(--gg-blue) !important;
   color: #fff !important;
@@ -1120,27 +1543,68 @@ div[class*="LinkedMessage-module__linkedMessageSenderName"] {
   border: none !important;
 }
 
-.message-container:last-of-type {
-  animation: gg-rise 0.18s ease-out backwards;  /* not "both": a lingering transform
-                                                   breaks the fixed gradient on the tail */
+/* Toasts with actions ("Beeper x.y foi baixado" → Restart / View changes):
+   the buttons stack below the message at the same full width, like the
+   buttons of a macOS alert — the first (primary) blue, the others as grey
+   glass with blue text. Beeper separates them with a bare "•" text node,
+   hidden by giving the row no font size (the buttons set their own). */
+[class*="Toasts-module__container"] [class*="Toasts-module__toastButtons"] {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  margin-top: 9px !important;
+  margin-bottom: 2px !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
 }
 
-@keyframes gg-rise {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: none; }
+[class*="Toasts-module__container"] [class*="Toasts-module__toastButtons"] > button {
+  width: 100% !important;
+  height: 26px !important;
+  line-height: 26px !important;
+  font-size: 12px !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 
-@keyframes gg-pop {
-  to { transform: scale(1); }
+[class*="Toasts-module__container"] [class*="Toasts-module__toastButtons"] > button ~ button {
+  background-color: var(--gg-cbtn-bg) !important;
+  border: 0.5px solid var(--gg-cbtn-border) !important;
+  color: var(--gg-link) !important;
+}
+
+[class*="Toasts-module__container"] [class*="Toasts-module__toastButtons"] > button ~ button:hover {
+  background-color: var(--gg-cbtn-bg-hover) !important;
+}
+
+/* No entry animations on messages or reactions. The message list is
+   virtualised: Beeper mounts and unmounts messages as you scroll, and each
+   message sits in its own wrapper (so ":last-of-type" matched all of them).
+   Any entry animation therefore replayed on every message coming into view,
+   making bubbles fade and pop in at the top and bottom of the window.
+   Exception, by choice: reactions get a very short, subtle appearance
+   (grows from 70%, no overshoot), so that when it replays on scroll it is
+   barely noticeable. Scale only: their opacity is forced to 1 above (against
+   Beeper's dimming), and !important beats animations. Delete to remove. */
+.message-reactions .message-reaction-container {
+  animation: gg-tapback-in 0.2s ease-out backwards;
+}
+
+@keyframes gg-tapback-in {
+  from {
+    scale: 0.7;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .message-container:last-of-type,
-  .message-reactions.bubble > .message-reaction-container {
+  .message-reactions .message-reaction-container {
     animation: none;
-    transform: none;
   }
+}
 
+@media (prefers-reduced-motion: reduce) {
   [class*="ComposerHiddenActions-module__toggle"]:active,
   [class*="BrandSendButton-module__container"]:active {
     transform: none;
@@ -1166,6 +1630,12 @@ div[class*="LinkedMessage-module__linkedMessageSenderName"] {
     --gg-bubble-in-text: #fff;
     --gg-bg: 30, 30, 30;                /* #1e1e1e */
     --gg-sidebar: #262628;
+    --gg-group-bg: #333336;
+    --gg-info-bar-bg: rgba(38, 38, 40, 0.72);
+    --gg-red: #ff453a;
+    --gg-selected-inactive: #3a3a3c;
+    --gg-tip-bg: #3a3a3e;
+    --gg-tip-text: #e8e8e8;
     --gg-label-1: #e8e8e8;
     --gg-label-2: #8e8e93;
     --gg-separator: rgba(255, 255, 255, 0.1);
@@ -1187,9 +1657,12 @@ div[class*="LinkedMessage-module__linkedMessageSenderName"] {
     --gg-tb-border: rgba(255, 255, 255, 0.1);
     --gg-tb-highlight: rgba(255, 255, 255, 0.08);
     --gg-tb-icon: rgba(255, 255, 255, 0.8);
+    --gg-tb-icon-inactive: rgba(255, 255, 255, 0.32);
 
     --gg-field-bg: rgba(44, 44, 46, 0.72);
     --gg-field-border: rgba(255, 255, 255, 0.1);
+    /* dark: a faint, soft sheen instead of a crisp white line */
+    --gg-field-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 10px 14px -12px rgba(255, 255, 255, 0.06);
     --gg-field-blur: blur(8px) saturate(140%) brightness(0.96);
     --gg-cbtn-bg: rgba(255, 255, 255, 0.12);
     --gg-cbtn-bg-hover: rgba(255, 255, 255, 0.18);
@@ -1232,6 +1705,391 @@ body {
 .right-wrapper .right:has(.thread-info) .ComposeMessage-module__wrapper,
 .right-wrapper .right:has(.thread-info) [class*="ComposeMessage-module__wrapper"] {
   width: calc(100% - var(--gg-info-w)) !important;
+}
+
+/* With the info pane open, Beeper leaves an 8px gutter between the
+   conversation and the pane (the band can't reach across it: the conversation
+   clips it). The gutter is closed, so the conversation meets the pane. */
+.right-wrapper .right .subheader-content {
+  gap: 0 !important;
+  column-gap: 0 !important;
+}
+
+.right-wrapper .right .thread-info {
+  margin-left: 0 !important;
+}
+
+.right-wrapper .right:has(.thread-info) .conversation {
+  margin-right: 0 !important;
+}
+
+/* Search stays at the conversation's right edge, not the window's, while the
+   info pane is open */
+body:has(.right-wrapper .right .thread-info) .left-pane-header .tab-bar .tab-bar-btn:nth-child(2 of .tab-bar-btn) {
+  left: calc(100vw - var(--gg-info-w) - var(--gg-btn) - 12px);
+}
+
+/* Info pane top row, as in the Messages contact card: the buttons sit on the
+   toolbar line (same centre as search and compose) as round glass buttons —
+   close on the left, then mute and pin; "Edit" becomes a glass capsule on the
+   right. The content starts right below this row. */
+.thread-info .thread-info-pane-header {
+  box-sizing: border-box !important;
+  height: var(--header-height) !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+}
+
+.thread-info .thread-info-pane-header-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  order: 1;
+}
+
+/* close moves to the left, before mute and pin */
+.thread-info .thread-info-pane-header > :has(> .thread-info-pane-close),
+.thread-info .thread-info-pane-header > .thread-info-pane-close {
+  order: 0;
+  margin: 0 !important;
+}
+
+.thread-info .thread-info-pane-button {
+  box-sizing: border-box !important;
+  width: var(--gg-btn) !important;
+  height: var(--gg-btn) !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 999px !important;
+  background-color: var(--gg-tb-bg) !important;
+  -webkit-backdrop-filter: var(--gg-glass-blur);
+  backdrop-filter: var(--gg-glass-blur);
+  border: 0.5px solid var(--gg-tb-border) !important;
+  box-shadow: inset 0 1px 0 var(--gg-tb-highlight) !important;
+  color: var(--gg-tb-icon) !important;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  transition: background-color 0.15s ease;
+}
+
+.thread-info .thread-info-pane-button:hover {
+  background-color: var(--gg-tb-bg-hover) !important;
+}
+
+.thread-info .thread-info-pane-button:active {
+  background-color: var(--gg-tb-bg-active) !important;
+}
+
+/* toggled on (e.g. muted): blue, white icon */
+.thread-info .thread-info-pane-button.pressed {
+  background-color: var(--gg-blue) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+}
+
+.thread-info .thread-info-pane-button :is(svg, [class*="PlatformIcon"]) {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+.thread-info .thread-info-pane-button:not(.pressed) [class*="PlatformIcon-module__sfSymbolIcon"] {
+  background-color: var(--gg-tb-icon) !important;
+}
+
+.thread-info .thread-info-pane-button.pressed [class*="PlatformIcon-module__sfSymbolIcon"] {
+  background-color: #fff !important;
+}
+
+/* "Edit" lives in the scrolling identity header. Positioned absolutely it
+   hangs from .thread-info-scroll-frame (the first positioned ancestor, which
+   starts right below the button row and does not scroll), so it is lifted by
+   the row's height onto the top row, and stays there while the content
+   scrolls. The frame must not clip it. */
+.thread-info .thread-info-inner > .thread-info-scroll-frame,
+.thread-info .thread-info-scroll-frame {
+  overflow: visible !important;
+}
+
+/* A mask or clip on the frame or the scroller also hides everything outside
+   their box, "Edit" included, whatever its position: none on either. */
+.thread-info .thread-info-scroll-frame,
+.thread-info .thread-info-scroll {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  clip-path: none !important;
+}
+
+/* Top bar of the pane, as in Messages: translucent with blur, and the
+   content scrolls up underneath it (the scroll frame is pulled up to the top
+   of the pane and the scroller padded by the bar's height). The bar is
+   stacked above the content (z-index 1) and "Edit" above the bar (100); the
+   bar ignores the pointer except on its buttons. */
+.thread-info .thread-info-pane-header {
+  position: relative !important;
+  z-index: 1 !important;
+  background-color: var(--gg-info-bar-bg) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  box-shadow: none !important;
+  border: none !important;
+  pointer-events: none !important;
+}
+
+.thread-info .thread-info-scroll-frame {
+  margin-top: calc(-1 * var(--header-height)) !important;
+}
+
+.thread-info .thread-info-scroll {
+  padding-top: var(--header-height) !important;
+  scroll-padding-top: var(--header-height);
+}
+
+.thread-info .thread-info-pane-header button {
+  pointer-events: auto !important;
+}
+
+/* the identity header is itself positioned by Beeper: as the containing block
+   it would put "Edit" inside the scroller, which clips it */
+.thread-info .chat-info-identity-header {
+  position: static !important;
+}
+
+.thread-info .chat-info-identity-header > [class*="Button-module__button"] {
+  position: absolute !important;
+  top: calc((var(--header-height) - var(--gg-btn)) / 2) !important;
+  right: 12px !important;
+  z-index: 100 !important;               /* above the button row, which is painted after the frame */
+  box-sizing: border-box !important;
+  width: auto !important;
+  height: var(--gg-btn) !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  background-color: var(--gg-tb-bg) !important;
+  -webkit-backdrop-filter: var(--gg-glass-blur);
+  backdrop-filter: var(--gg-glass-blur);
+  border: 0.5px solid var(--gg-tb-border) !important;
+  box-shadow: inset 0 1px 0 var(--gg-tb-highlight) !important;
+  color: var(--gg-label-1) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.thread-info .chat-info-identity-header > [class*="Button-module__button"]:hover {
+  background-color: var(--gg-tb-bg-hover) !important;
+}
+
+/* Beeper (Dec 2026 update) moved "Edit" into the pane's top row
+   (.thread-info-pane-header-right > button.thread-info-pane-edit): it goes to
+   the right end of the row as a glass capsule sized to its label, not a 38px
+   circle like the icon buttons. (The rules above cover older versions.) */
+.thread-info .thread-info-pane-header-right {
+  order: 2 !important;
+  margin-left: auto !important;
+  width: auto !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;                  /* same spacing as mute ↔ pin */
+}
+
+.thread-info .thread-info-pane-button.thread-info-pane-edit {
+  width: auto !important;
+  padding: 0 16px !important;
+  color: var(--gg-label-1) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+}
+
+/* Content in grouped boxes, as in the Messages / Contacts info card: each
+   section's content sits in a rounded box a step lighter than the pane, with
+   hairlines between rows; section titles are small grey labels above. */
+.thread-info .thread-info-scroll {
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  padding-bottom: 16px !important;
+}
+
+/* section titles ("Membros", "Mídia", "Favoritos", "Rótulos"…) */
+.thread-info .thread-info-scroll :is([class*="BrandExpandableSection-module__header"], [class*="BrandChatInfoPaneLabels-module__header"]) {
+  padding: 0 12px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 18px 0 6px !important;
+  align-items: baseline !important;
+}
+
+.thread-info .thread-info-scroll :is([class*="BrandExpandableSection-module__header"], [class*="BrandChatInfoPaneLabels-module__header"]) h1 {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 16px !important;
+  color: var(--gg-label-2) !important;
+  margin: 0 !important;
+}
+
+.thread-info .thread-info-scroll [class*="BrandExpandableSection-module__header"] [class*="Button-module__button"] {
+  font-size: 12px !important;
+  color: var(--gg-link) !important;
+}
+
+/* the boxes */
+.thread-info .thread-info-scroll :is(
+  ul[class*="BrandExpandableSection-module__content"],
+  [class*="BrandChatInfoPaneBookmarks-module__empty"],
+  [class*="BrandChatInfoDisappearingTimer-module__container"],
+  .thread-note
+) {
+  background-color: var(--gg-group-bg) !important;
+  border-radius: 12px !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* members (and any other list box): rows separated by hairlines */
+.thread-info .thread-info-scroll ul[class*="BrandChatInfoPaneMembers-module"] {
+  padding: 2px 12px !important;
+}
+
+.thread-info .thread-info-scroll ul[class*="BrandChatInfoPaneMembers-module"] > li + li {
+  border-top: 0.5px solid var(--gg-separator) !important;
+}
+
+.thread-info .thread-info-scroll ul[class*="BrandChatInfoPaneMembers-module"] > li {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+  margin: 0 !important;
+}
+
+.thread-info .thread-info-scroll [class*="BrandChatInfoPaneMembers-module__addMembersButton"] {
+  background: none !important;
+  color: var(--gg-link) !important;
+}
+
+/* media grid: same box, with a little inner padding */
+.thread-info .thread-info-scroll ul[class*="BrandChatInfoPaneMedia-module"] {
+  padding: 8px !important;
+}
+
+/* disappearing messages: control and note inside one box */
+.thread-info .thread-info-scroll [class*="BrandChatInfoDisappearingTimer-module__container"] {
+  padding: 10px 12px !important;
+}
+
+.thread-info .thread-info-scroll [class*="BrandChatInfoDisappearingTimer-module__container"] [class*="BrandSelect-module__container"] {
+  background-color: transparent !important;
+}
+
+.thread-info .thread-info-scroll [class*="BrandChatInfoDisappearingTimer-module__description"] {
+  color: var(--gg-label-2) !important;
+  font-size: 11px !important;
+}
+
+.thread-info .thread-info-scroll .thread-note {
+  margin-top: 18px !important;
+  padding: 6px 4px !important;
+}
+
+/* labels: the add button as a small capsule in the box colour */
+.thread-info .thread-info-scroll [class*="BrandChatInfoPaneLabels-module__addLabel"] {
+  background-color: var(--gg-group-bg) !important;
+}
+
+/* single actions ("Adicionar uma descrição…", "Sair do chat") become
+   one-row boxes: blue action, red for leaving */
+.thread-info .thread-info-scroll > [class*="Button-module__button"] {
+  box-sizing: border-box !important;
+  display: flex !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 40px !important;
+  margin: 18px 0 0 !important;
+  padding: 11px 12px !important;
+  background-color: var(--gg-group-bg) !important;
+  border-radius: 12px !important;
+  color: var(--gg-link) !important;
+  font-size: 13px !important;
+  text-align: left !important;
+}
+
+.thread-info .thread-info-scroll > [class*="Button-module__button"]:last-child {
+  color: var(--gg-red) !important;
+}
+
+/* Footer actions (archive, reminder, search, collapse): round buttons in the
+   box colour, centred, as the action circles of the Messages contact card,
+   on the pane's own background instead of Beeper's dark bar. */
+/* The footer floats over the bottom of the content, translucent with blur
+   like the top bar; the content scrolls underneath it */
+.thread-info .thread-info-inner {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+.thread-info .thread-info-scroll {
+  padding-bottom: 84px !important;
+}
+
+.thread-info [class*="BrandChatInfoPaneToolbar-module__container"] {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 1 !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 14px !important;
+  height: auto !important;
+  padding: 10px 12px 14px !important;
+  background-color: var(--gg-info-bar-bg) !important;
+  border: none !important;
+  border-top: 0.5px solid var(--gg-separator) !important;
+  box-shadow: none !important;
+}
+
+.thread-info [class*="BrandChatInfoPaneToolbar-module__container"] button {
+  box-sizing: border-box !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  flex: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 999px !important;
+  background-color: var(--gg-group-bg) !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--gg-label-1) !important;
+  transition: background-color 0.15s ease;
+}
+
+.thread-info [class*="BrandChatInfoPaneToolbar-module__container"] button:hover {
+  background-color: color-mix(in srgb, var(--gg-group-bg) 85%, var(--gg-label-1)) !important;
+}
+
+.thread-info [class*="BrandChatInfoPaneToolbar-module__container"] button :is(svg, [class*="PlatformIcon"]) {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+.thread-info [class*="BrandChatInfoPaneToolbar-module__container"] button [class*="PlatformIcon-module__sfSymbolIcon"] {
+  background-color: var(--gg-label-1) !important;
 }
 
 
@@ -1378,4 +2236,54 @@ body {
     --gg-menu-text: #ececec;
     --gg-menu-sep: rgba(255, 255, 255, 0.14);
   }
+}
+
+
+/* ═════════════════════════════ 14. SETTINGS WINDOW ════════════════════════════ */
+
+/* Sidebar of the Settings window, as in System Settings: no window title
+   (the traffic lights stand alone), no hairlines between rows, more room at
+   the top and an even margin on both sides of every element. */
+.prefs-left-pane-heading h2 {
+  display: none !important;
+}
+
+/* the margin goes on the container, so the search field (which sits above
+   the list, outside .prefs-left-pane) gets it too */
+.prefs-left-pane-container {
+  box-sizing: border-box !important;
+  padding: 0 12px !important;
+}
+
+.prefs-left-pane-heading {
+  margin-bottom: 12px !important;       /* more room above the search field */
+}
+
+.prefs-left-pane {
+  padding: 14px 0 0 !important;
+}
+
+.prefs-left-pane .pref-option::after {
+  display: none !important;
+}
+
+.prefs-left-pane .pref-option {
+  border: none !important;
+  border-radius: 8px !important;
+}
+
+/* Main area: flush against the sidebar, as in System Settings — no rounded
+   inset card and no shadow at the seam (same treatment as the main window) */
+.right.right-prefs {
+  --frame-gap: 0px;
+  --border-radius-75: 0px;
+}
+
+.right.right-prefs,
+.right-prefs .prefs-view,
+.right-prefs .prefs-view > :not(.prefs-left-pane-container),
+.right-prefs .prefs-view > :not(.prefs-left-pane-container) > * {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
 }
