@@ -58,6 +58,7 @@ body {
   --gg-bubble-in-text: #000;
   --gg-bg: 255, 255, 255;               /* conversation background, as "R, G, B" */
   --gg-sidebar: #f2f2f4;
+  --gg-sidebar-tint: rgba(242, 242, 244, 0.45);  /* tint over the sidebar vibrancy */
   --gg-group-bg: #ffffff;               /* grouped boxes in the info pane */
   --gg-info-bar-bg: rgba(242, 242, 244, 0.72);  /* info pane top bar and footer (sidebar grey, translucent) */
   --gg-red: #ff3b30;
@@ -94,6 +95,8 @@ body {
   --gg-tb-bg-active: rgba(0, 0, 0, 0.06);
   --gg-tb-border: rgba(0, 0, 0, 0.08);
   --gg-tb-highlight: rgba(255, 255, 255, 0.9);
+  /* one look for every toolbar button (capsule, compose, search), as in Messages */
+  --gg-tb-shadow: inset 0 1px 0 var(--gg-tb-highlight), 0 1px 3px rgba(0, 0, 0, 0.07);
   --gg-tb-icon: rgba(0, 0, 0, 0.72);
   --gg-tb-icon-inactive: rgba(0, 0, 0, 0.3);   /* icons when the window is in the background */
 
@@ -191,6 +194,24 @@ body {
   position: relative;
 }
 
+/* Sidebar material: Beeper leaves the sidebar fully transparent over the
+   window's vibrancy, so the desktop shows through strongly. Messages' sidebar
+   is a denser material, especially in dark mode: a tint in the sidebar colour
+   is laid over the vibrancy (--gg-sidebar-tint, more opaque in dark mode). */
+body {
+  --left-pane-bg: var(--gg-sidebar-tint);
+}
+
+.left:has(> .threads-list-container) {
+  background-color: var(--gg-sidebar-tint) !important;
+  /* The new-chat and search buttons live in the sidebar's DOM but are placed
+     over the conversation. The sidebar is its own stacking layer (Beeper
+     gives it a transform), so it must sit above the conversation pane, or
+     both buttons are painted underneath it (seen since the Dec 2026 update). */
+  position: relative;
+  z-index: 3 !important;
+}
+
 .left-pane-header {
   position: absolute !important;
   top: 0;
@@ -257,6 +278,14 @@ button.CurrentAccount-module__currentAccount {
    Beeper (images blur, text stays sharp), so the header's blur is helped by a
    gentle mask: rows fade as they slide under the traffic lights and toolbar,
    and are fully visible where the list starts at rest. */
+/* Beeper (Dec 2026 update) masks the whole .threads block, which now also
+   holds the sidebar header: the mask clipped new-chat and search, placed
+   outside the sidebar, to invisibility. The fade is done on the list alone. */
+.threads {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
 .threads .virtual-list {
   /* gentle fade only (rows keep ~30% at the very top), so there is still
      something under the header for the blur to act on */
@@ -405,7 +434,7 @@ body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="Thre
   border: 0.5px solid var(--gg-tb-border);
   border-left-width: 0;
   border-right-width: 0;
-  box-shadow: inset 0 1px 0 var(--gg-tb-highlight);
+  box-shadow: var(--gg-tb-shadow);
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
@@ -434,18 +463,25 @@ body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="Thre
   padding: 0;
   border-width: 0.5px !important;
   border-style: solid;
-  border-color: var(--gg-cbtn-border) !important;
+  border-color: var(--gg-tb-border) !important;
   border-radius: 999px !important;
-  background-color: var(--gg-cbtn-bg) !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+  -webkit-backdrop-filter: var(--gg-glass-blur);
+  backdrop-filter: var(--gg-glass-blur);
+  background-color: var(--gg-tb-bg) !important;
+  box-shadow: var(--gg-tb-shadow) !important;
 }
 
 .left-pane-header .tab-bar .tab-bar-btn:nth-child(2 of .tab-bar-btn) button:hover {
-  background-color: var(--gg-cbtn-bg-hover) !important;
+  background-color: var(--gg-tb-bg-hover) !important;
 }
 
 .left-pane-header .tab-bar .tab-bar-btn:nth-child(2 of .tab-bar-btn) button svg {
-  color: var(--gg-cbtn-icon) !important;
+  color: var(--gg-tb-icon) !important;
+}
+
+/* Beeper draws these icons as SF Symbol masks: same icon colour as the capsule */
+.left-pane-header .tab-bar .tab-bar-btn:is(:nth-child(2 of .tab-bar-btn), :nth-last-child(1 of .tab-bar-btn)) button [class*="PlatformIcon-module__sfSymbolIcon"] {
+  background-color: var(--gg-tb-icon) !important;
 }
 
 .tab-bar-btn:nth-child(1 of .tab-bar-btn):nth-last-child(1 of .tab-bar-btn) button {
@@ -475,18 +511,20 @@ body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="Thre
   padding: 0;
   border-width: 0.5px !important;
   border-style: solid;
-  border-color: var(--gg-cbtn-border) !important;
+  border-color: var(--gg-tb-border) !important;
   border-radius: 999px !important;
-  background-color: var(--gg-cbtn-bg) !important;  /* same light button as the composer's "+" */
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+  -webkit-backdrop-filter: var(--gg-glass-blur);
+  backdrop-filter: var(--gg-glass-blur);
+  background-color: var(--gg-tb-bg) !important;  /* same glass as the sidebar toolbar capsule */
+  box-shadow: var(--gg-tb-shadow) !important;
 }
 
 .left-pane-header .tab-bar .tab-bar-btn:nth-last-child(1 of .tab-bar-btn) button:hover {
-  background-color: var(--gg-cbtn-bg-hover) !important;
+  background-color: var(--gg-tb-bg-hover) !important;
 }
 
 .left-pane-header .tab-bar .tab-bar-btn:nth-last-child(1 of .tab-bar-btn) button svg {
-  color: var(--gg-cbtn-icon) !important;
+  color: var(--gg-tb-icon) !important;
 }
 
 .tab-bar-btn button:hover {
@@ -535,6 +573,11 @@ body {
 
 .left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) {
   anchor-name: --gg-filter;
+  /* Since the Dec 2026 update the filter sits 5px lower than compose and
+     search (top 12px vs 7px): lift it onto their line. A relative offset (not
+     a transform) also moves the inbox segment, which is anchored to it. */
+  position: relative !important;
+  top: -5px !important;
 }
 
 /* The full-width sidebar header is the positioning reference */
@@ -590,7 +633,7 @@ button.CurrentAccount-module__currentAccount {
   backdrop-filter: var(--gg-glass-blur);
   border: 0.5px solid var(--gg-tb-border) !important;
   border-right-width: 0 !important;
-  box-shadow: inset 0 1px 0 var(--gg-tb-highlight) !important;
+  box-shadow: var(--gg-tb-shadow) !important;
   transition: background-color 0.15s ease;
   -webkit-app-region: no-drag;
   app-region: no-drag;
@@ -1630,6 +1673,7 @@ body {
     --gg-bubble-in-text: #fff;
     --gg-bg: 30, 30, 30;                /* #1e1e1e */
     --gg-sidebar: #262628;
+    --gg-sidebar-tint: rgba(30, 30, 32, 0.45);
     --gg-group-bg: #333336;
     --gg-info-bar-bg: rgba(38, 38, 40, 0.72);
     --gg-red: #ff453a;
@@ -1656,6 +1700,7 @@ body {
     --gg-tb-bg-active: rgba(255, 255, 255, 0.2);
     --gg-tb-border: rgba(255, 255, 255, 0.1);
     --gg-tb-highlight: rgba(255, 255, 255, 0.08);
+    --gg-tb-shadow: inset 0 1px 0 var(--gg-tb-highlight), 0 1px 3px rgba(0, 0, 0, 0.25);
     --gg-tb-icon: rgba(255, 255, 255, 0.8);
     --gg-tb-icon-inactive: rgba(255, 255, 255, 0.32);
 
