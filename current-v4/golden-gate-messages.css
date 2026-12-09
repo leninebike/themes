@@ -396,6 +396,35 @@ body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="Thre
 }
 
 
+/* Floating channels bar (account switcher shown on hover from the left
+   edge, .account-switcher--floating): Beeper leaves it without a background,
+   so the chat list showed through the icons. It gets the sidebar material,
+   nearly opaque (blur doesn't reach the list's text) and a hairline on the
+   right, as it floats over the list. The pinned bar is unchanged.
+   The fill is a pseudo-element: while the bar is hidden its last 15px stay on
+   screen (an invisible hover strip), so the fill leaves them out and only
+   covers the full width while the bar is shown, i.e. under the pointer. */
+.account-switcher.account-switcher--floating::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% - 15px);
+  z-index: -1;
+  pointer-events: none;
+  background-color: color-mix(in srgb, var(--gg-sidebar) 94%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  border-right: 0.5px solid var(--gg-separator);
+  /* no outer shadow: with the bar hidden it would leak onto the window edge */
+}
+
+/* shown (the pointer is over it): the fill covers the bar's full width */
+.account-switcher.account-switcher--floating:hover::before {
+  width: 100%;
+}
+
 /* ═══════════════════════════ 4. SIDEBAR TOOLBAR ══════════════════════════ */
 
 /* Filter, search and compose share ONE glass capsule, as related toolbar
