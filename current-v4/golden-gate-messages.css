@@ -96,7 +96,15 @@ body {
   --gg-tb-border: rgba(0, 0, 0, 0.08);
   --gg-tb-highlight: rgba(255, 255, 255, 0.9);
   /* one look for every toolbar button (capsule, compose, search), as in Messages */
-  --gg-tb-shadow: inset 0 1px 0 var(--gg-tb-highlight), 0 1px 3px rgba(0, 0, 0, 0.07);
+  /* Liquid Glass, as far as CSS goes: a bright specular rim on top, a darker
+     inner edge at the bottom (thickness), a faint inner outline and a curved
+     sheen across the upper half (--gg-tb-sheen); no drop shadow, as in the
+     real material */
+  --gg-tb-shadow:
+    inset 0 1px 0 var(--gg-tb-highlight),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.06),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
+  --gg-tb-sheen: radial-gradient(120% 70% at 30% -10%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%);
   --gg-tb-icon: rgba(0, 0, 0, 0.72);
   --gg-tb-icon-inactive: rgba(0, 0, 0, 0.3);   /* icons when the window is in the background */
 
@@ -390,6 +398,21 @@ body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="Thre
   color: var(--gg-label-1) !important;
 }
 
+/* Unread count badge: always white on the blue circle, also inside the
+   selected row (whose rules above recolour every text in it, which turned the
+   number dark when the window was in the background), and a touch smaller
+   (9px semibold) without changing the circle. Same in dark mode. */
+[class*="ThreadListItem-module__unreadCount"],
+[class*="ThreadListItem-module__unreadCount"] *,
+body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="ThreadListItem-module__content"] [class*="ThreadListItem-module__unreadCount"],
+body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="ThreadListItem-module__content"] [class*="ThreadListItem-module__unreadCount"] *,
+[class*="ThreadListItem-module__isSelected"] [class*="ThreadListItem-module__content"] [class*="ThreadListItem-module__unreadCount"],
+[class*="ThreadListItem-module__isSelected"] [class*="ThreadListItem-module__content"] [class*="ThreadListItem-module__unreadCount"] * {
+  color: #fff !important;
+  font-size: 9px !important;
+  font-weight: 600 !important;
+}
+
 body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="ThreadListItem-module__preview"],
 body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="ThreadListItem-module__time"] {
   color: var(--gg-list-sub) !important;
@@ -464,6 +487,7 @@ body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="Thre
   border-left-width: 0;
   border-right-width: 0;
   box-shadow: var(--gg-tb-shadow);
+  background-image: var(--gg-tb-sheen);
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
@@ -498,6 +522,7 @@ body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="Thre
   backdrop-filter: var(--gg-glass-blur);
   background-color: var(--gg-tb-bg) !important;
   box-shadow: var(--gg-tb-shadow) !important;
+  background-image: var(--gg-tb-sheen) !important;
 }
 
 .left-pane-header .tab-bar .tab-bar-btn:nth-child(2 of .tab-bar-btn) button:hover {
@@ -546,6 +571,7 @@ body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="Thre
   backdrop-filter: var(--gg-glass-blur);
   background-color: var(--gg-tb-bg) !important;  /* same glass as the sidebar toolbar capsule */
   box-shadow: var(--gg-tb-shadow) !important;
+  background-image: var(--gg-tb-sheen) !important;
 }
 
 .left-pane-header .tab-bar .tab-bar-btn:nth-last-child(1 of .tab-bar-btn) button:hover {
@@ -663,6 +689,7 @@ button.CurrentAccount-module__currentAccount {
   border: 0.5px solid var(--gg-tb-border) !important;
   border-right-width: 0 !important;
   box-shadow: var(--gg-tb-shadow) !important;
+  background-image: var(--gg-tb-sheen) !important;
   transition: background-color 0.15s ease;
   -webkit-app-region: no-drag;
   app-region: no-drag;
@@ -1729,7 +1756,11 @@ body {
     --gg-tb-bg-active: rgba(255, 255, 255, 0.2);
     --gg-tb-border: rgba(255, 255, 255, 0.1);
     --gg-tb-highlight: rgba(255, 255, 255, 0.08);
-    --gg-tb-shadow: inset 0 1px 0 var(--gg-tb-highlight), 0 1px 3px rgba(0, 0, 0, 0.25);
+    --gg-tb-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.3),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+    --gg-tb-sheen: radial-gradient(120% 70% at 30% -10%, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 60%);
     --gg-tb-icon: rgba(255, 255, 255, 0.8);
     --gg-tb-icon-inactive: rgba(255, 255, 255, 0.32);
 
