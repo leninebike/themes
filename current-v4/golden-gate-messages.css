@@ -59,7 +59,7 @@ body {
   --gg-bg: 255, 255, 255;               /* conversation background, as "R, G, B" */
   --gg-sidebar: #f2f2f4;
   --gg-sidebar-tint: rgba(242, 242, 244, 0.45);  /* tint over the sidebar vibrancy */
-  --gg-group-bg: #ffffff;               /* grouped boxes in the info pane */
+  --gg-group-bg: #e9e9eb;               /* grouped boxes in the info pane: the same grey as received bubbles and cards */
   --gg-info-bar-bg: rgba(242, 242, 244, 0.72);  /* info pane top bar and footer (sidebar grey, translucent) */
   --gg-red: #ff3b30;
   --gg-selected-inactive: #dcdcde;      /* selected row when the window is in the background */
@@ -105,8 +105,22 @@ body {
     inset 0 -1px 1px rgba(0, 0, 0, 0.06),
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
   --gg-tb-sheen: radial-gradient(120% 70% at 30% -10%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%);
+  /* twin capsule: same light, continuous across both halves */
+  --gg-tb-shadow-seg: inset 0 1px 0 var(--gg-tb-highlight), inset 0 -1px 1px rgba(0, 0, 0, 0.06);
+  --gg-tb-sheen-seg: linear-gradient(to bottom, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 60%);
+  --gg-tb-separator: rgba(0, 0, 0, 0.12);
+  --gg-tb-pill-hover: rgba(0, 0, 0, 0.07);
+  --gg-tb-pill-active: rgba(0, 0, 0, 0.12);
+  /* active filter: solid accent pill with white glyphs, as in Mail */
+  --gg-filter-active-bg: var(--gg-blue);
+  --gg-filter-active-bg-hover: color-mix(in srgb, var(--gg-blue) 88%, #000);
+  /* hover of single round buttons: the whole button darkens (only the twin
+     capsule uses inset pills) */
+  --gg-tb-pill-disc: linear-gradient(var(--gg-tb-pill-hover), var(--gg-tb-pill-hover));
   --gg-tb-icon: rgba(0, 0, 0, 0.72);
   --gg-tb-icon-inactive: rgba(0, 0, 0, 0.3);   /* icons when the window is in the background */
+  --gg-tb-bg-inactive: rgba(228, 228, 230, 0.75);  /* flat grey glass in the background */
+  --gg-tb-border-inactive: rgba(0, 0, 0, 0.13);
 
   /* Composer: grey field, light round buttons (as in iMessage) */
   --gg-field-bg: rgba(244, 244, 246, 0.64);   /* frosted: light grey alone, pale tint over bubbles */
@@ -505,7 +519,7 @@ body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="Thre
 .left-pane-header .tab-bar .tab-bar-btn:nth-child(2 of .tab-bar-btn) {
   position: fixed !important;
   top: calc((var(--header-height) - var(--gg-btn)) / 2);
-  left: calc(100vw - var(--gg-btn) - 12px);
+  left: calc(100vw - var(--gg-btn) - var(--gg-tb-edge));
   right: auto;
   z-index: 30;
 }
@@ -526,7 +540,8 @@ body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="Thre
 }
 
 .left-pane-header .tab-bar .tab-bar-btn:nth-child(2 of .tab-bar-btn) button:hover {
-  background-color: var(--gg-tb-bg-hover) !important;
+  /* as native round toolbar buttons: the whole button darkens */
+  background-image: var(--gg-tb-pill-disc), var(--gg-tb-sheen) !important;
 }
 
 .left-pane-header .tab-bar .tab-bar-btn:nth-child(2 of .tab-bar-btn) button svg {
@@ -555,7 +570,7 @@ body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="Thre
 .left-pane-header .tab-bar .tab-bar-btn:nth-last-child(1 of .tab-bar-btn) {
   position: absolute !important;
   top: calc((var(--header-height) - var(--gg-btn)) / 2);
-  left: calc(100% + 12px);
+  left: calc(100% + var(--gg-tb-edge) - 2px);   /* -2px: the sidebar paints 2px past its edge */
   z-index: 30;
 }
 
@@ -575,7 +590,8 @@ body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="Thre
 }
 
 .left-pane-header .tab-bar .tab-bar-btn:nth-last-child(1 of .tab-bar-btn) button:hover {
-  background-color: var(--gg-tb-bg-hover) !important;
+  /* as native round toolbar buttons: the whole button darkens */
+  background-image: var(--gg-tb-pill-disc), var(--gg-tb-sheen) !important;
 }
 
 .left-pane-header .tab-bar .tab-bar-btn:nth-last-child(1 of .tab-bar-btn) button svg {
@@ -600,6 +616,14 @@ body.window-unfocused [class*="ThreadListItem-module__isSelected"] [class*="Thre
    Golden Gate apps (the inbox icon is drawn with --gg-tb-icon) */
 body.window-unfocused {
   --gg-tb-icon: var(--gg-tb-icon-inactive);
+  /* buttons go "featureless", as native toolbars do in an inactive window:
+     no sheen, no specular rim, no inner edges — just the flat glass */
+  --gg-tb-sheen: none;
+  --gg-tb-shadow: none;
+  --gg-tb-sheen-seg: none;
+  --gg-tb-shadow-seg: none;
+  --gg-tb-bg: var(--gg-tb-bg-inactive);
+  --gg-tb-border: var(--gg-tb-border-inactive);
 }
 
 /* Beeper draws the filter, search and compose icons as SF Symbol masks
@@ -618,12 +642,13 @@ body.window-unfocused .left-pane-header .tab-bar-btn button [class*="PlatformIco
    that cannot be overridden, so it is only an invisible anchor; the visible
    segment is its child (.sidebarHeader), placed over the capsule's left end.
    Clicks on the child still reach the button, so the menu works as before. */
-/* Two-segment capsule (inbox + filter), both 44px with the icons nudged 2px
-   towards the seam. The inbox segment is anchored to the filter
+/* Two-segment capsule (inbox + filter), both halves 38px with the icons
+   centred. The inbox segment is anchored to the filter
    (CSS anchor positioning), so it always butts against it exactly. */
 body {
-  --gg-inbox-w: 44px;
-  --gg-inbox-icon-shift: 2px;   /* optical centre inside the rounded end */
+  --gg-inbox-w: 38px;   /* each half of the twin capsule */
+  --gg-tb-edge: 8px;    /* toolbar buttons to the nearest pane edge, as in Messages */
+  --gg-inbox-icon-shift: 0px;   /* icon at the centre of its hover pill (19px from the end) */
 }
 
 .left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) {
@@ -633,6 +658,9 @@ body {
      a transform) also moves the inbox segment, which is anchored to it. */
   position: relative !important;
   top: -5px !important;
+  /* the capsule ends --gg-tb-edge from the sidebar's edge, as in Messages
+     (Beeper's own paddings leave it 21px in) */
+  left: calc(21px - var(--gg-tb-edge)) !important;
 }
 
 /* The full-width sidebar header is the positioning reference */
@@ -735,7 +763,7 @@ button.CurrentAccount-module__currentAccount {
 
 /* The filter now closes the capsule: rounded on the right, no left border */
 .tab-bar-btn:nth-child(1 of .tab-bar-btn) button {
-  width: 44px !important;
+  width: var(--gg-inbox-w) !important;  /* same as the inbox half */
   /* Beeper (Dec 2026 update) gives it its own class (.chat-list-header-btn, 28px tall)
      and wraps it in .chat-list-header-trailing: keep the toolbar height */
   height: var(--gg-btn) !important;
@@ -747,6 +775,181 @@ button.CurrentAccount-module__currentAccount {
   border-radius: 0 999px 999px 0 !important;
 }
 
+
+/* Twin capsule (inbox + filter), as native segmented toolbar buttons.
+   The two halves are separate elements, and two blurred backdrops side by
+   side always leave a full-height seam. So the glass is drawn once, as a
+   single capsule behind both (on the filter's wrapper, reaching left under
+   the inbox half), and the halves themselves are transparent.
+   - a short, light separator in the middle;
+   - hover lights a round pill, concentric with the capsule's rounded end
+     (4px from every edge); each icon sits at the centre of its pill;
+   - the separator steps aside while either half is hovered. */
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) {
+  isolation: isolate;                   /* keeps the capsule behind its content */
+}
+
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 1px;                           /* the wrapper is 1px wider than the button on each side */
+  left: calc(-1 * var(--gg-inbox-w));
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 999px;
+  background-color: var(--gg-tb-bg);
+  background-image: var(--gg-tb-sheen-seg);
+  -webkit-backdrop-filter: var(--gg-glass-blur);
+  backdrop-filter: var(--gg-glass-blur);
+  border: 0.5px solid var(--gg-tb-border);
+  box-shadow: var(--gg-tb-shadow-seg);
+}
+
+.left-pane-header button.CurrentAccount-module__currentAccount > [class*="CurrentAccount-module__sidebarHeader"],
+.left-pane-header button.CurrentAccount-module__currentAccount:hover > [class*="CurrentAccount-module__sidebarHeader"],
+.left-pane-header button.CurrentAccount-module__currentAccount:active > [class*="CurrentAccount-module__sidebarHeader"],
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button,
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button:hover,
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button:active {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  /* no border at all (the capsule draws it): a leftover 0.5px border shifted
+     the filter's pill, measured from inside its border, off the inbox's */
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button {
+  position: relative !important;
+  isolation: isolate;
+  padding: 0 !important;                /* icon centred in its half, on its pill */
+}
+
+/* separator, on the filter's left edge (the seam) */
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button::before {
+  content: "";
+  position: absolute;
+  left: -0.5px;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  background-color: var(--gg-tb-separator);
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn):hover button::before,
+body:has(.left-pane-header button.CurrentAccount-module__currentAccount:hover) .left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button::before {
+  opacity: 0;
+}
+
+/* hover pills: 30px circles, 4px from the capsule's top, bottom and end */
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button::after,
+.left-pane-header button.CurrentAccount-module__currentAccount::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: var(--gg-tb-pill-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button::after {
+  right: 4px;
+  z-index: -1;                          /* under the icon */
+}
+
+.left-pane-header button.CurrentAccount-module__currentAccount::before {
+  left: 4px;
+  z-index: -1;
+}
+
+.left-pane-header button.CurrentAccount-module__currentAccount {
+  isolation: isolate;
+}
+
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button:hover::after,
+.left-pane-header button.CurrentAccount-module__currentAccount:hover::before {
+  opacity: 1;
+}
+
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button:active::after,
+.left-pane-header button.CurrentAccount-module__currentAccount:active::before {
+  background-color: var(--gg-tb-pill-active);
+}
+
+/* Filter active: Beeper splits the button into a toggle (the icon) and a
+   menu trigger (a chevron, .FilterButton-module__menuTrigger, shown only
+   while a filter is on). Both keep their function, but read as one native
+   pull-down button: the filter half widens, a solid blue pill (as in Mail)
+   holds the white icon and a small chevron after it. */
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button {
+  transition: width 0.2s ease;
+}
+
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button:has(> [class*="FilterButton-module__menuTrigger"]) {
+  width: calc(var(--gg-inbox-w) + 11px) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  padding: 0 4px 0 1px !important;      /* content centred on the pill */
+}
+
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button:has(> [class*="FilterButton-module__menuTrigger"]) > [class*="FilterButton-module__menuTrigger"] {
+  order: 2;                             /* chevron after the icon */
+  width: 10px !important;
+  min-width: 0 !important;
+  height: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: none !important;
+}
+
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button:has(> [class*="FilterButton-module__menuTrigger"]) > [class*="FilterButton-module__menuTrigger"] [class*="PlatformIcon-module__sfSymbolIcon"] {
+  width: 8px !important;
+  height: 8px !important;
+}
+
+/* the pill: always shown while active, sized to icon + chevron */
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button:has(> [class*="FilterButton-module__menuTrigger"])::after {
+  opacity: 1;
+  top: 4px;
+  right: 4px;
+  width: auto;
+  left: 1px;                            /* close to the inbox half, as in Mail */
+  border-radius: 999px;
+  background-color: var(--gg-filter-active-bg);
+}
+
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button:has(> [class*="FilterButton-module__menuTrigger"]):hover::after {
+  background-color: var(--gg-filter-active-bg-hover);
+}
+
+/* no separator next to the active pill */
+.left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button:has(> [class*="FilterButton-module__menuTrigger"])::before {
+  opacity: 0 !important;
+}
+
+/* window in the background: the pill goes grey, like the other controls */
+body.window-unfocused .left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button:has(> [class*="FilterButton-module__menuTrigger"])::after {
+  background-color: var(--gg-tb-pill-active);
+}
+
+body:not(.window-unfocused) .left-pane-header .tab-bar .tab-bar-btn:nth-child(1 of .tab-bar-btn) button:has(> [class*="FilterButton-module__menuTrigger"]) [class*="PlatformIcon-module__sfSymbolIcon"] {
+  background-color: #fff !important;
+  color: #fff !important;
+}
 
 /* Tooltips for the inbox and filter buttons, which have none in Beeper
    (search and new message do). Drawn in CSS with the measurements of Beeper's
@@ -1539,9 +1742,9 @@ body {
   width: 100% !important;
   min-width: 0 !important;
   max-width: none !important;
-  min-height: 36px !important;
+  min-height: 42px !important;
   margin: 0 !important;
-  padding: 9px 10px 9px 14px !important;
+  padding: 12px 10px 12px 14px !important;
   gap: 8px !important;
   justify-content: center !important;
   border-radius: 0 !important;
@@ -1754,24 +1957,34 @@ body {
     --gg-tb-bg: rgba(255, 255, 255, 0.08);
     --gg-tb-bg-hover: rgba(255, 255, 255, 0.14);
     --gg-tb-bg-active: rgba(255, 255, 255, 0.2);
-    --gg-tb-border: rgba(255, 255, 255, 0.1);
+    --gg-tb-border: rgba(0, 0, 0, 0.55);           /* dark rim around the glass, as in Messages */
     --gg-tb-highlight: rgba(255, 255, 255, 0.08);
     --gg-tb-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.16),
       inset 0 -1px 1px rgba(0, 0, 0, 0.3),
       inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
     --gg-tb-sheen: radial-gradient(120% 70% at 30% -10%, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 60%);
+    --gg-tb-shadow-seg: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 1px rgba(0, 0, 0, 0.3);
+    --gg-tb-sheen-seg: linear-gradient(to bottom, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 60%);
+    --gg-tb-separator: rgba(255, 255, 255, 0.16);
+    --gg-tb-pill-hover: rgba(255, 255, 255, 0.1);
+    --gg-tb-pill-active: rgba(255, 255, 255, 0.16);
+    --gg-filter-active-bg: var(--gg-blue);
+    --gg-filter-active-bg-hover: color-mix(in srgb, var(--gg-blue) 85%, #fff);
+    --gg-tb-pill-disc: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.1));
     --gg-tb-icon: rgba(255, 255, 255, 0.8);
     --gg-tb-icon-inactive: rgba(255, 255, 255, 0.32);
+    --gg-tb-bg-inactive: rgba(255, 255, 255, 0.07);
+    --gg-tb-border-inactive: rgba(0, 0, 0, 0.5);
 
     --gg-field-bg: rgba(44, 44, 46, 0.72);
-    --gg-field-border: rgba(255, 255, 255, 0.1);
+    --gg-field-border: rgba(0, 0, 0, 0.55);        /* dark rim, as the toolbar buttons and Messages */
     /* dark: a faint, soft sheen instead of a crisp white line */
     --gg-field-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 10px 14px -12px rgba(255, 255, 255, 0.06);
     --gg-field-blur: blur(8px) saturate(140%) brightness(0.96);
     --gg-cbtn-bg: rgba(255, 255, 255, 0.12);
     --gg-cbtn-bg-hover: rgba(255, 255, 255, 0.18);
-    --gg-cbtn-border: rgba(255, 255, 255, 0.12);
+    --gg-cbtn-border: rgba(0, 0, 0, 0.55);
     --gg-cbtn-icon: rgba(255, 255, 255, 0.92);
   }
 
@@ -1831,7 +2044,7 @@ body {
 /* Search stays at the conversation's right edge, not the window's, while the
    info pane is open */
 body:has(.right-wrapper .right .thread-info) .left-pane-header .tab-bar .tab-bar-btn:nth-child(2 of .tab-bar-btn) {
-  left: calc(100vw - var(--gg-info-w) - var(--gg-btn) - 12px);
+  left: calc(100vw - var(--gg-info-w) - var(--gg-btn) - var(--gg-tb-edge));
 }
 
 /* Info pane top row, as in the Messages contact card: the buttons sit on the
@@ -1878,15 +2091,21 @@ body:has(.right-wrapper .right .thread-info) .left-pane-header .tab-bar .tab-bar
   -webkit-backdrop-filter: var(--gg-glass-blur);
   backdrop-filter: var(--gg-glass-blur);
   border: 0.5px solid var(--gg-tb-border) !important;
-  box-shadow: inset 0 1px 0 var(--gg-tb-highlight) !important;
+  box-shadow: var(--gg-tb-shadow) !important;   /* same glass as the toolbar */
+  background-image: var(--gg-tb-sheen) !important;
   color: var(--gg-tb-icon) !important;
   -webkit-app-region: no-drag;
   app-region: no-drag;
   transition: background-color 0.15s ease;
 }
 
-.thread-info .thread-info-pane-button:hover {
-  background-color: var(--gg-tb-bg-hover) !important;
+.thread-info .thread-info-pane-button:not(.thread-info-pane-edit):hover {
+  background-image: var(--gg-tb-pill-disc), var(--gg-tb-sheen) !important;
+}
+
+.thread-info .thread-info-pane-button.thread-info-pane-edit:hover {
+  /* same hover as every other toolbar button: the whole button darkens */
+  background-image: var(--gg-tb-pill-disc), var(--gg-tb-sheen) !important;
 }
 
 .thread-info .thread-info-pane-button:active {
@@ -1981,7 +2200,8 @@ body:has(.right-wrapper .right .thread-info) .left-pane-header .tab-bar .tab-bar
   -webkit-backdrop-filter: var(--gg-glass-blur);
   backdrop-filter: var(--gg-glass-blur);
   border: 0.5px solid var(--gg-tb-border) !important;
-  box-shadow: inset 0 1px 0 var(--gg-tb-highlight) !important;
+  box-shadow: var(--gg-tb-shadow) !important;
+  background-image: var(--gg-tb-sheen) !important;
   color: var(--gg-label-1) !important;
   font-size: 13px !important;
   font-weight: 500 !important;
@@ -1990,7 +2210,7 @@ body:has(.right-wrapper .right .thread-info) .left-pane-header .tab-bar .tab-bar
 }
 
 .thread-info .chat-info-identity-header > [class*="Button-module__button"]:hover {
-  background-color: var(--gg-tb-bg-hover) !important;
+  background-image: var(--gg-tb-pill-disc), var(--gg-tb-sheen) !important;
 }
 
 /* Beeper (Dec 2026 update) moved "Edit" into the pane's top row
